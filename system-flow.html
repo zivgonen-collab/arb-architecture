@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AdMedia Arbitrage System — Architecture Flow</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f2f5;
+      color: #1a1a2e;
+      padding: 32px;
+      transition: margin-right 0.35s ease;
+    }
+
+    body.panel-open { margin-right: 440px; }
+
+    header { margin-bottom: 24px; }
+    header h1 { font-size: 22px; font-weight: 700; color: #1a1a2e; margin-bottom: 4px; }
+    header p  { font-size: 13px; color: #888; }
+
+    .hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #e0f2fe;
+      border: 1px solid #bae6fd;
+      color: #0369a1;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+    }
+
+    /* ── Notes bar ── */
+    .notes {
+      background: #fffbf0;
+      border: 1px solid #f0c060;
+      border-radius: 10px;
+      padding: 14px 20px;
+      margin-bottom: 20px;
+      font-size: 12.5px;
+      color: #555;
+      line-height: 1.9;
+    }
+    .notes strong { color: #92400e; }
+
+    /* ── Legend ── */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: #444;
+      background: white;
+      border-radius: 20px;
+      padding: 5px 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ── Diagram card ── */
+    .diagram-card {
+      background: white;
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      overflow-x: auto;
+    }
+    .mermaid { min-width: 860px; cursor: default; }
+
+    /* ── Detail panel ── */
+    #detail-panel {
+      position: fixed;
+      top: 0; right: -440px;
+      width: 440px;
+      height: 100vh;
+      background: white;
+      box-shadow: -4px 0 24px rgba(0,0,0,0.12);
+      z-index: 1000;
+      transition: right 0.35s ease;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #detail-panel.open { right: 0; }
+
+    .panel-header {
+      padding: 20px 22px 16px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .panel-header-left { flex: 1; min-width: 0; }
+    .panel-layer-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      padding: 3px 9px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      color: white;
+    }
+    .panel-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #111;
+      line-height: 1.3;
+    }
+    .panel-close {
+      background: #f3f4f6;
+      border: none;
+      border-radius: 8px;
+      width: 32px; height: 32px;
+      cursor: pointer;
+      font-size: 18px;
+      color: #555;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: background 0.15s;
+    }
+    .panel-close:hover { background: #e5e7eb; }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px 32px;
+    }
+
+    .panel-section { margin-bottom: 22px; }
+    .panel-section:last-child { margin-bottom: 0; }
+
+    .panel-section-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #999;
+      margin-bottom: 8px;
+    }
+
+    .panel-description {
+      font-size: 13.5px;
+      color: #333;
+      line-height: 1.7;
+    }
+
+    .panel-list {
+      list-style: none;
+      font-size: 13px;
+      color: #333;
+      line-height: 1;
+    }
+    .panel-list li {
+      padding: 5px 0 5px 16px;
+      position: relative;
+      line-height: 1.5;
+      border-bottom: 1px solid #f5f5f5;
+    }
+    .panel-list li:last-child { border-bottom: none; }
+    .panel-list li::before {
+      content: "→";
+      position: absolute;
+      left: 0;
+      color: #bbb;
+      font-size: 11px;
+      top: 7px;
+    }
+
+    .panel-tag {
+      display: inline-block;
+      background: #f3f4f6;
+      color: #374151;
+      font-size: 11.5px;
+      font-family: "SF Mono", "Fira Code", monospace;
+      padding: 2px 8px;
+      border-radius: 5px;
+      margin: 2px 3px 2px 0;
+    }
+
+    .panel-note {
+      background: #fffbf0;
+      border-left: 3px solid #f59e0b;
+      padding: 10px 13px;
+      font-size: 12.5px;
+      color: #6b4c00;
+      line-height: 1.6;
+      border-radius: 0 6px 6px 0;
+    }
+
+    .panel-io-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .panel-io-box {
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .panel-io-box h4 {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 8px;
+    }
+    .panel-io-box.inputs  h4 { color: #3b82f6; }
+    .panel-io-box.outputs h4 { color: #10b981; }
+    .panel-io-box ul {
+      list-style: none;
+      font-size: 12px;
+      color: #444;
+      line-height: 1.6;
+    }
+    .panel-io-box li { padding: 2px 0; }
+
+    .stories-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .story-chip {
+      background: #ede9fe;
+      color: #5b21b6;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>AdMedia Arbitrage System — Architecture &amp; Data Flow</h1>
+  <p>Phase I MVP · For engineering review</p>
+</header>
+
+<div class="hint">
+  💡 Click any component in the diagram to see its full description, responsibilities, and story references
+</div>
+
+<div class="notes">
+  <strong>⚠ 48-hour Bid Guidance lag</strong> — the CSV received today reflects performance from 2 days ago. Bid Guidance is retrospective validation, not a real-time signal. &nbsp;·&nbsp;
+  <strong>CSV arrives ~noon PST daily</strong> — ingestion retries at 2pm and 4pm if missing. &nbsp;·&nbsp;
+  <strong>Quality scoring runs on IVT-cleared sessions only</strong> — quarantine sessions are logged but never scored. &nbsp;·&nbsp;
+  <strong>All routing decisions are manual in Phase I</strong> — system flags, media buyer acts.
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div> Live Traffic</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div> store.com Variants</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#ca8a04"></div> Data Stores</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#9333ea"></div> Batch Pipelines</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#db2777"></div> Routing Report</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div> Media Buyer Actions</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f97316"></div> Amazon</div>
+</div>
+
+<div class="diagram-card">
+  <div class="mermaid">
+flowchart TD
+
+  subgraph SRC["① TRAFFIC SOURCES"]
+    direction LR
+    META["Meta Ads"]
+    GOOG["Google Ads"]
+  end
+
+  IVT{"IVT Detection\nper session"}
+
+  subgraph STORELAYER["② store.com  ·  Tag: Testing or Proven  ·  Variant assigned per campaign"]
+    direction LR
+    DEF["default"]
+    HI["high-intent"]
+    LO["low-intent"]
+    QUAR["quarantine\n⚠ No Amazon click-out\nSession still logged"]
+  end
+
+  RC[("Routing Config\nGoogle Sheet\ncampaign · tag · variant · status")]
+
+  EVENTS[("Session Event Store\npage_view · time_on_page · scroll_depth\nCTA_click · clickout · ad_attributed")]
+
+  AMZN(["Amazon\nClick-Out"])
+
+  subgraph BGPIPE["④ AMAZON BID GUIDANCE PIPELINE  ·  Daily  ·  CSV arrives ~noon PST  ·  48-hour data lag"]
+    direction LR
+    S3[("S3\nBid Guidance CSV\nreporting_day = today − 2")]
+    ABG1["ABG-001\nIngest & Store\nby Tag"]
+    BGTS[("Bid Guidance\nTime Series\none record per tag per day")]
+    ABG2["ABG-002\nRolling Averages\n& Trend Signals\n3-day · 5-day · up/flat/down"]
+  end
+
+  subgraph QSPIPE["③ QUALITY SCORING PIPELINE  ·  Daily batch  ·  IVT-cleared sessions only"]
+    direction LR
+    SC2["SCORE-002\nQuality Scoring Engine\n0–100 per session"]
+    SC3[("campaign_daily_summary\nSCORE-003\navg_quality_score · pct_high_quality\npct_low_quality · session_count · ivt_rate")]
+    SC4["SCORE-004\nTesting Campaign Status\nActive · Watch · Pause Recommended · IVT Alert"]
+  end
+
+  subgraph RPTLAYER["⑤ DAILY ROUTING REPORT"]
+    direction LR
+    MTR2["MTR-002\nVariant Recommendations\nSignal-first: default / high-intent / low-intent"]
+    MTR1["MTR-001\nDaily Routing Report\n· Proven Watchlist\n· Testing Action Summary\n· Bid Guidance Context — Testing + Proven"]
+  end
+
+  subgraph MBLAYER["⑥ MEDIA BUYER  ·  Daily review"]
+    direction LR
+    BUYER["Media Buyer"]
+    MTR3["MTR-003\nPromotion\nTesting → Proven"]
+    MTR4["MTR-004\nDemotion / Pause\nProven → Testing"]
+  end
+
+  META & GOOG --> IVT
+  IVT -->|"IVT flagged"| QUAR
+  IVT -->|"Valid traffic"| RC
+  RC -->|"tag + variant\nper campaign"| DEF & HI & LO
+
+  QUAR --> EVENTS
+  DEF & HI & LO --> EVENTS
+  DEF & HI & LO --> AMZN
+
+  AMZN -->|"click-out data\ndrives Bid Guidance"| S3
+  S3 --> ABG1 --> BGTS --> ABG2
+
+  EVENTS -->|"IVT-cleared\nsessions only"| SC2
+  SC2 --> SC3 --> SC4
+
+  SC3 --> MTR1
+  SC4 -->|"Testing statuses"| MTR1
+  ABG2 -->|"trend signals\nboth tags"| MTR1
+  RC -->|"current tag\n& variant"| MTR1
+  MTR2 -->|"variant\nrecommendations"| MTR1
+
+  MTR1 --> BUYER
+  BUYER --> MTR3 & MTR4
+  BUYER -->|"Variant change"| RC
+  MTR3 -->|"tag = proven\nvariant → default\nstability → 0"| RC
+  MTR4 -->|"tag = testing\nor status = paused"| RC
+
+  classDef source    fill:#dbeafe,stroke:#3b82f6,color:#1e3a5f,cursor:pointer
+  classDef store     fill:#d1fae5,stroke:#10b981,color:#064e3b,cursor:pointer
+  classDef datastore fill:#fef9c3,stroke:#ca8a04,color:#422006,cursor:pointer
+  classDef pipeline  fill:#f3e8ff,stroke:#9333ea,color:#3b0764,cursor:pointer
+  classDef report    fill:#fce7f3,stroke:#db2777,color:#500724,cursor:pointer
+  classDef human     fill:#fee2e2,stroke:#ef4444,color:#450a0a,cursor:pointer
+  classDef amazon    fill:#fff7ed,stroke:#f97316,color:#431407,cursor:pointer
+  classDef ivt       fill:#f1f5f9,stroke:#64748b,color:#1e293b,cursor:pointer
+
+  class META,GOOG source
+  class DEF,HI,LO,QUAR store
+  class EVENTS,SC3,BGTS,RC datastore
+  class SC2,SC4,ABG1,ABG2 pipeline
+  class MTR1,MTR2 report
+  class BUYER,MTR3,MTR4 human
+  class AMZN,S3 amazon
+  class IVT ivt
+
+  click IVT showDetail "IVT Detection"
+  click RC showDetail "Routing Config"
+  click DEF showDetail "default variant"
+  click HI showDetail "high-intent variant"
+  click LO showDetail "low-intent variant"
+  click QUAR showDetail "quarantine variant"
+  click EVENTS showDetail "Session Event Store"
+  click AMZN showDetail "Amazon Click-Out"
+  click S3 showDetail "Bid Guidance CSV"
+  click ABG1 showDetail "ABG-001"
+  click BGTS showDetail "Bid Guidance Time Series"
+  click ABG2 showDetail "ABG-002"
+  click SC2 showDetail "SCORE-002"
+  click SC3 showDetail "SCORE-003"
+  click SC4 showDetail "SCORE-004"
+  click MTR2 showDetail "MTR-002"
+  click MTR1 showDetail "MTR-001"
+  click BUYER showDetail "Media Buyer"
+  click MTR3 showDetail "MTR-003"
+  click MTR4 showDetail "MTR-004"
+  </div>
+</div>
+
+<!-- ── Detail Panel ── -->
+<div id="detail-panel">
+  <div class="panel-header">
+    <div class="panel-header-left">
+      <div class="panel-layer-badge" id="panel-badge">Layer</div>
+      <div class="panel-title" id="panel-title">Component</div>
+    </div>
+    <button class="panel-close" onclick="closePanel()">✕</button>
+  </div>
+  <div class="panel-body" id="panel-body"></div>
+</div>
+
+<script>
+const LAYER_COLORS = {
+  "Live Traffic":                "#3b82f6",
+  "store.com Experience":        "#10b981",
+  "Data Store":                  "#ca8a04",
+  "Quality Scoring Pipeline":    "#9333ea",
+  "Amazon Bid Guidance Pipeline":"#f97316",
+  "Daily Routing Report":        "#db2777",
+  "Human Decision Layer":        "#ef4444",
+  "Configuration":               "#ca8a04",
+  "Monetization":                "#f97316",
+};
+
+const DETAILS = {
+  "IVT": {
+    title: "IVT Detection",
+    layer: "Live Traffic",
+    description: "Filters every incoming session before it reaches store.com. Identifies invalid, bot, or fraudulent traffic and routes it to the quarantine experience — where no Amazon click-outs are served and the session cannot influence Bid Guidance or quality scoring.",
+    customer: "System (fully automated — no human intervention)",
+    responsibilities: [
+      "Classify each incoming session as valid or IVT-flagged",
+      "Route IVT-flagged sessions to quarantine.html",
+      "Route valid sessions to tag & variant allocation",
+      "Ensure only clean traffic is scored by the quality engine"
+    ],
+    inputs: ["Ad click with session metadata", "UTM parameters / click IDs", "Traffic source signals"],
+    outputs: ["Valid sessions → Tag & Variant Allocation", "IVT-flagged sessions → quarantine variant"],
+    stories: []
+  },
+
+  "RC": {
+    title: "Routing Config",
+    layer: "Configuration",
+    description: "The single source of truth for how every campaign is routed. Stores the current tag assignment (Testing or Proven) and variant assignment (default, high-intent, low-intent) per campaign. Read by the routing system to decide which store.com page to serve. Updated by media buyers after reviewing MTR-001.",
+    customer: "Media buyers (write) · Routing system (read) · MTR-001 (read for current state)",
+    responsibilities: [
+      "Persist the current tag and variant assignment for every active campaign",
+      "Serve as the instruction set the routing system uses at traffic time",
+      "Provide current assignment context to the daily routing report",
+      "Record who made each change and when (updated_by, last_updated)"
+    ],
+    inputs: ["Variant changes by media buyer", "Promotion updates via MTR-003", "Demotion / pause updates via MTR-004"],
+    outputs: ["tag + variant per campaign → routing system", "Current assignment state → MTR-001"],
+    fields: ["campaign_id", "tag", "current_variant", "status", "last_updated", "updated_by"],
+    stories: ["MTR-002", "MTR-003", "MTR-004"]
+  },
+
+  "DEF": {
+    title: "default variant",
+    layer: "store.com Experience",
+    description: "The baseline store.com experience. Every campaign launches on this variant. Content is balanced — not optimized to push click-outs nor to filter them. Acts as the neutral control from which quality signals are first measured.",
+    customer: "End users arriving from Testing or Proven campaigns on default assignment",
+    responsibilities: [
+      "Serve as the neutral starting point for all new campaigns",
+      "Enable session tracking and behavioral event logging",
+      "Provide Amazon click-out links for interested users"
+    ],
+    inputs: ["Valid traffic routed to campaigns assigned to default"],
+    outputs: ["Session events → Session Event Store", "Amazon click-out opportunity"],
+    stories: ["MTR-002 (variant assignment)"]
+  },
+
+  "HI": {
+    title: "high-intent variant",
+    layer: "store.com Experience",
+    description: "The store.com experience optimized to maximize Amazon click-outs. Prominent CTAs, minimal friction, designed for high-quality traffic that has already shown strong engagement signals. Assigned when pct_high_quality ≥ 60%.",
+    customer: "End users arriving from campaigns with strong quality distribution",
+    responsibilities: [
+      "Maximize click-out rate for campaigns with confirmed high-quality traffic",
+      "Amplify the Bid Guidance signal by sending Amazon the most engaged users"
+    ],
+    inputs: ["Valid traffic from campaigns assigned high-intent by MTR-002"],
+    outputs: ["Session events → Session Event Store", "Higher click-out rate to Amazon"],
+    stories: ["MTR-002 (variant assignment logic)"]
+  },
+
+  "LO": {
+    title: "low-intent variant",
+    layer: "store.com Experience",
+    description: "The store.com experience that requires more user interaction before the click-out is accessible. Filters out passive or low-quality sessions before they reach Amazon. Assigned when pct_low_quality ≥ 50%. Also serves as the required intermediate step before a Proven campaign can be considered for demotion.",
+    customer: "End users arriving from campaigns with degrading quality signals",
+    responsibilities: [
+      "Filter low-quality traffic before it damages Amazon Bid Guidance",
+      "Serve as the required intermediate step before demotion (per MTR-004 precondition)",
+      "Give campaigns a chance to improve signal before more drastic action"
+    ],
+    inputs: ["Valid traffic from campaigns assigned low-intent by MTR-002"],
+    outputs: ["Session events → Session Event Store", "Filtered click-outs — only engaged users reach Amazon"],
+    stories: ["MTR-002 (assignment logic)", "MTR-004 (demotion precondition)"]
+  },
+
+  "QUAR": {
+    title: "quarantine variant",
+    layer: "store.com Experience",
+    description: "The IVT containment page. Serves a store.com experience with no Amazon product links or click-out CTAs. IVT-flagged sessions land here, are logged for analysis, but cannot generate click-out revenue or send quality signals to Amazon.",
+    customer: "IVT-flagged sessions (bots, invalid traffic) — not real users",
+    responsibilities: [
+      "Prevent IVT traffic from generating Amazon click-outs",
+      "Protect Bid Guidance from fraudulent signal contamination",
+      "Log IVT sessions for analysis without rewarding them"
+    ],
+    inputs: ["IVT-flagged sessions from IVT Detection"],
+    outputs: ["Session events logged (for IVT analysis only)", "No Amazon click-outs generated"],
+    note: "Quarantine sessions are logged in the Session Event Store but are excluded from quality scoring — only IVT-cleared sessions feed SCORE-002.",
+    stories: []
+  },
+
+  "EVENTS": {
+    title: "Session Event Store",
+    layer: "Data Store",
+    description: "The raw behavioral event log for every store.com session — including quarantine. Captures what users actually did on the page: dwell time, scroll depth, CTA clicks, and whether they clicked out to Amazon. This is the sole input data source for the quality scoring pipeline.",
+    customer: "SCORE-002 Quality Scoring Engine (IVT-cleared sessions only)",
+    responsibilities: [
+      "Persist all behavioral events from every store.com session",
+      "Track session attribution via ad_attributed flag (derived from UTM / click ID presence at session init)",
+      "Separate IVT-cleared sessions from quarantine sessions for downstream filtering"
+    ],
+    inputs: ["Events from all store.com variants (default, high-intent, low-intent, quarantine)"],
+    outputs: ["IVT-cleared session events → SCORE-002 for daily scoring"],
+    fields: ["page_view", "time_on_page", "scroll_depth", "CTA_click", "clickout (yes/no + timestamp)", "ad_attributed (boolean)", "campaign_id", "session_id", "ad set", "creative"],
+    stories: ["SCORE-001 (session tracking approach)"]
+  },
+
+  "AMZN": {
+    title: "Amazon Click-Out",
+    layer: "Monetization",
+    description: "The primary monetization event. When a user clicks an Amazon product link on store.com, it earns affiliate revenue and sends a quality signal to Amazon's Bid Guidance algorithm. The aggregate click-out pattern across all sessions on a tag is what ultimately shapes the Bid Guidance value Amazon returns.",
+    customer: "Amazon (receives traffic · generates Bid Guidance) · AdMedia (earns affiliate revenue)",
+    responsibilities: [
+      "Generate affiliate revenue",
+      "Send traffic quality signals to Amazon that shape Bid Guidance",
+      "Only available from non-quarantine variants (default, high-intent, low-intent)"
+    ],
+    inputs: ["User clicks on Amazon product links from store.com variants"],
+    outputs: ["Affiliate revenue", "Amazon traffic signal → Bid Guidance CSV (48-hour lag)"],
+    note: "The connection between click-out quality and Bid Guidance is the core hypothesis of the entire system. Better traffic quality → better Bid Guidance → lower effective CPC → higher margin.",
+    stories: []
+  },
+
+  "S3": {
+    title: "Bid Guidance CSV (S3)",
+    layer: "Amazon Bid Guidance Pipeline",
+    description: "Amazon's daily Bid Guidance file, delivered to an S3 folder. Contains Bid Guidance values for all Amazon associate tags. The arbitrage system only cares about the two arbitrage tags — all others are discarded on ingestion. The file reflects performance from 48 hours prior.",
+    customer: "ABG-001 ingestion pipeline",
+    responsibilities: [
+      "Deliver Amazon's daily Bid Guidance signal for all tags",
+      "Provide the raw data from which trend signals are derived"
+    ],
+    inputs: ["Generated by Amazon from click-out traffic signals"],
+    outputs: ["CSV rows for arbitrage tags → ABG-001"],
+    fields: ["associate_tag", "bid_guidance", "marketplace", "reporting_day"],
+    note: "48-hour data lag — file received today contains data for reporting_day = today − 2. Arrives ~noon PST. Contains all Amazon tags; filtering to arbitrage tags happens in ABG-001.",
+    stories: ["ABG-001"]
+  },
+
+  "ABG1": {
+    title: "ABG-001: Ingest & Store by Tag",
+    layer: "Amazon Bid Guidance Pipeline",
+    description: "Reads the daily Bid Guidance CSV from S3, filters to the two arbitrage tags (Testing and Proven), validates the data, and writes one time-series record per tag per day. Runs at 12:30pm PST with retries at 2:00pm and 4:00pm if the file hasn't arrived.",
+    customer: "ABG-002 (downstream computation) · Bid Guidance Time Series (data store)",
+    responsibilities: [
+      "Read the CSV from S3 and filter to US marketplace and arbitrage tags only",
+      "Validate: file present, schema correct, both tags present, no null values",
+      "Store one record per tag per day — immutable time series",
+      "Alert on delivery failure, schema mismatch, or missing tags (no silent gaps)",
+      "Idempotent replay — re-running for the same date overwrites cleanly"
+    ],
+    inputs: ["Bid Guidance CSV from S3"],
+    outputs: ["One stored record per arbitrage tag per day → Bid Guidance Time Series"],
+    note: "Retry schedule: 12:30pm → 2:00pm → 4:00pm PST. If all retries fail, a permanent missing-day alert is logged and ABG-002 handles the gap as a partial window.",
+    stories: ["ABG-001"]
+  },
+
+  "BGTS": {
+    title: "Bid Guidance Time Series",
+    layer: "Data Store",
+    description: "The stored history of daily Bid Guidance values per tag. One immutable record per tag per day. The bid_guidance_performance_date field reflects Amazon's performance date (2 days prior to receipt) — not the ingestion date.",
+    customer: "ABG-002 (rolling average computation) · MTR-001 (raw value display)",
+    responsibilities: [
+      "Persist the full Bid Guidance history for both Testing and Proven tags",
+      "Support rolling window queries for ABG-002",
+      "Maintain audit trail via source_filename and ingested_at fields"
+    ],
+    inputs: ["ABG-001 ingestion output"],
+    outputs: ["Historical records → ABG-002 for rolling average computation"],
+    fields: ["tag", "date (bid_guidance_performance_date)", "bid_guidance_value", "ingested_at", "source_filename"],
+    stories: ["ABG-001"]
+  },
+
+  "ABG2": {
+    title: "ABG-002: Rolling Averages & Trends",
+    layer: "Amazon Bid Guidance Pipeline",
+    description: "Reads the Bid Guidance time series and computes 3-day and 5-day rolling averages and a trend direction signal (up / flat / down) for each tag per day. Runs after ABG-001 completes. These signals feed the Bid Guidance context blocks in MTR-001.",
+    customer: "MTR-001 daily routing report",
+    responsibilities: [
+      "Compute 3-day and 5-day rolling averages per tag",
+      "Classify trend direction: up / flat / down using a configurable percentage threshold",
+      "Handle partial windows when days are missing — compute over available days and flag as partial",
+      "Surface insufficient_data state (distinct from flat) when trend can't be determined",
+      "Recompute affected windows when ABG-001 replays a historical date"
+    ],
+    inputs: ["Bid Guidance time series from ABG-001"],
+    outputs: ["rolling_avg_3d, rolling_avg_5d, trend_3d, trend_5d per tag per day → MTR-001"],
+    fields: ["tag", "date", "bid_guidance_value", "rolling_avg_3d", "rolling_avg_5d", "days_in_window_3d", "days_in_window_5d", "data_quality", "trend_3d", "trend_5d"],
+    stories: ["ABG-002"]
+  },
+
+  "SC2": {
+    title: "SCORE-002: Quality Scoring Engine",
+    layer: "Quality Scoring Pipeline",
+    description: "The rule-based scoring engine that assigns a 0–100 quality score to every IVT-cleared store.com session. Applies positive signals (engagement depth, dwell time, scroll, CTA interaction) and negative signals (bounce, immediate click-out, no interaction). Quarantine sessions are never scored.",
+    customer: "SCORE-003 campaign_daily_summary (aggregation layer)",
+    responsibilities: [
+      "Apply the complete positive and negative signal ruleset to each IVT-cleared session",
+      "Produce a single 0–100 quality score per session",
+      "Handle return visits within 5 minutes by merging all signals from original load"
+    ],
+    inputs: ["IVT-cleared session events from the Session Event Store"],
+    outputs: ["quality_score (0–100) per session → campaign_daily_summary aggregation"],
+    signals_pos: ["time_on_page > 10s / 20s", "scroll_depth > 50% / 75%", "CTA_click", "delayed click-out (> N seconds)"],
+    signals_neg: ["bounce (exit < 3s)", "immediate click-out", "no interaction"],
+    stories: ["SCORE-002"]
+  },
+
+  "SC3": {
+    title: "campaign_daily_summary (SCORE-003)",
+    layer: "Data Store",
+    description: "The central daily quality report per campaign. Aggregates session-level scores from SCORE-002 into campaign-level metrics. Every downstream routing story (MTR-001 through MTR-004) reads from this. This is the most referenced data artifact in the system.",
+    customer: "SCORE-004 · MTR-001 · MTR-002 · MTR-003 · MTR-004",
+    responsibilities: [
+      "Aggregate session scores into avg_quality_score per campaign per day",
+      "Compute pct_high_quality (% sessions with score ≥ 75) and pct_low_quality (% sessions with score < 50)",
+      "Track session_count, ivt_rate, and stability_days",
+      "Serve as the authoritative daily quality record for all downstream consumers"
+    ],
+    inputs: ["Session quality scores from SCORE-002"],
+    outputs: ["Per-campaign daily quality metrics → all MTR stories and SCORE-004"],
+    fields: ["campaign_id", "date", "avg_quality_score", "pct_high_quality", "pct_low_quality", "session_count", "ivt_rate", "stability_days"],
+    stories: ["SCORE-003"]
+  },
+
+  "SC4": {
+    title: "SCORE-004: Testing Campaign Status",
+    layer: "Quality Scoring Pipeline",
+    description: "Produces the daily status classification for every Testing campaign. Reads from campaign_daily_summary and applies the Testing status taxonomy. Only Testing campaigns are classified here — Proven campaign status is computed within MTR-001.",
+    customer: "MTR-001 — feeds the Testing Campaign Action Summary section directly",
+    responsibilities: [
+      "Classify every Testing campaign into one of four daily statuses",
+      "Surface Promotion Candidates (all four promotion criteria met simultaneously)",
+      "Flag Pause Recommended campaigns before they damage Testing tag signal"
+    ],
+    inputs: ["campaign_daily_summary (SCORE-003)"],
+    outputs: ["Testing campaign status per campaign per day → MTR-001 Section 2"],
+    statuses: ["Active — healthy, no action required", "Watch — quality trending down, monitor closely", "Promotion Candidate — all four criteria met: score ≥ 75, sessions ≥ 50, stability ≥ 3d, IVT < 5%", "Pause Recommended — score < 50 or ivt_rising_days ≥ 2", "IVT Alert — ivt_rising_days ≥ 2 or ivt_rate ≥ 20%"],
+    note: "Proven campaign status (Stable / Watch / Demotion Candidate / Pause Candidate / IVT Alert) is defined and computed in MTR-001, not here.",
+    stories: ["SCORE-004"]
+  },
+
+  "MTR2": {
+    title: "MTR-002: Variant Recommendations",
+    layer: "Daily Routing Report",
+    description: "Computes the recommended variant for every campaign (Testing and Proven) based on current quality distribution signals. Uses signal-first logic — recommends the best variant for the current distribution regardless of what variant the campaign is currently on. Direct jumps (e.g., high-intent → low-intent) are allowed when the signal justifies it.",
+    customer: "Media buyers via MTR-001 (variant recommendation column)",
+    responsibilities: [
+      "Apply signal-first variant recommendation logic to all active campaigns",
+      "Cover both Testing and Proven campaigns — identical logic for both tags",
+      "Lock recommendations when session_count < 50 (insufficient data)",
+      "Surface recommendations in MTR-001 for media buyer action"
+    ],
+    inputs: ["campaign_daily_summary — pct_high_quality, pct_low_quality, session_count, current_variant"],
+    outputs: ["Recommended variant per campaign → MTR-001"],
+    logic: [
+      "session_count < 50 → Variant Locked",
+      "pct_high_quality ≥ 60% → recommend high-intent",
+      "pct_low_quality ≥ 50% → recommend low-intent",
+      "neither threshold met → recommend default"
+    ],
+    stories: ["MTR-002"]
+  },
+
+  "MTR1": {
+    title: "MTR-001: Daily Routing Report",
+    layer: "Daily Routing Report",
+    description: "The primary daily artifact for the media buying team. Consolidates Proven campaign health status, Testing campaign action flags, variant recommendations, and Amazon Bid Guidance context for both tags into one report. Media buyers read this every morning and use it as the basis for all routing decisions that day.",
+    customer: "Media buyers — this is their primary daily decision tool",
+    responsibilities: [
+      "Surface every Proven campaign that needs attention with status and recommended action",
+      "Surface Testing campaigns ready for promotion or needing pause (from SCORE-004)",
+      "Display MTR-002 variant recommendations alongside each campaign",
+      "Show tag-level Bid Guidance context with bid_guidance_performance_date clearly labeled",
+      "Be the single artifact a media buyer needs to complete the full daily routing review"
+    ],
+    inputs: ["campaign_daily_summary (SCORE-003)", "Testing campaign status (SCORE-004)", "Variant recommendations (MTR-002)", "Bid Guidance trend signals for both tags (ABG-002)", "Current tag & variant per campaign (Routing Config)"],
+    outputs: ["Daily routing report → media buyer decision-making"],
+    sections: [
+      "Bid Guidance Context — Testing tag + Proven tag (rolling avg, trend, performance date)",
+      "Section 1: Proven Campaign Watchlist — Stable / Watch / Demotion Candidate / Pause Candidate / IVT Alert",
+      "Section 2: Testing Campaign Action Summary — Promotion Candidate / Pause Recommended",
+      "Section 3: Variant Recommendations — per campaign from MTR-002"
+    ],
+    stories: ["MTR-001"]
+  },
+
+  "BUYER": {
+    title: "Media Buyer",
+    layer: "Human Decision Layer",
+    description: "The media buying team member who reviews MTR-001 each day and makes all routing decisions. In Phase I, the system provides flags and recommendations — the media buyer makes every decision and updates the routing config manually. No actions are automated.",
+    customer: "Internal — AdMedia media buying team",
+    responsibilities: [
+      "Review MTR-001 each morning after the daily pipelines complete",
+      "Act on variant recommendations from MTR-002 by updating the routing config",
+      "Evaluate and execute promotions via MTR-003",
+      "Evaluate and execute demotions or pauses via MTR-004",
+      "Interpret Bid Guidance context with awareness of the 48-hour lag"
+    ],
+    inputs: ["MTR-001 daily routing report"],
+    outputs: ["Routing config updates — variant changes, promotions, demotions, pauses"],
+    note: "Proven campaigns run at a higher CPC than Testing. Degradation on Proven has greater financial impact — faster response is expected on Proven campaigns showing Watch or worse.",
+    stories: ["MTR-001", "MTR-002", "MTR-003", "MTR-004"]
+  },
+
+  "MTR3": {
+    title: "MTR-003: Promotion",
+    layer: "Human Decision Layer",
+    description: "The workflow for promoting a Testing campaign to the Proven tag. All four promotion criteria must be met simultaneously on the same day. On promotion the campaign's routing config is updated: tag changes to proven, variant resets to default, stability_days resets to 0.",
+    customer: "Media buyers executing promotion decisions",
+    responsibilities: [
+      "Define the four promotion eligibility criteria",
+      "Specify the exact routing config update required on promotion",
+      "Write a tag transition log entry for audit",
+      "Reset variant to default and stability_days to 0 on promotion"
+    ],
+    inputs: ["MTR-001 — Promotion Candidate flag from SCORE-004"],
+    outputs: ["Routing config update: tag = proven, current_variant = default, stability_days = 0"],
+    criteria: ["avg_quality_score ≥ 75", "session_count ≥ 50", "stability_days ≥ 3 (consecutive days on same variant)", "ivt_rate < 5%"],
+    stories: ["MTR-003"]
+  },
+
+  "MTR4": {
+    title: "MTR-004: Demotion / Pause",
+    layer: "Human Decision Layer",
+    description: "The workflow for demoting a Proven campaign back to Testing, or pausing it entirely. Demotion is score-based only — Bid Guidance plays no role. The non-IVT demotion path requires the campaign to already be on low-intent, confirming that variant intervention was attempted first.",
+    customer: "Media buyers executing demotion or pause decisions",
+    responsibilities: [
+      "Define demotion and pause decision criteria per status",
+      "Enforce the low-intent precondition for non-IVT demotion (variant intervention first)",
+      "Specify routing config updates for demotion and pause",
+      "Write a tag transition log entry for audit"
+    ],
+    inputs: ["MTR-001 — Demotion Candidate, Pause Candidate, or IVT Alert status on a Proven campaign"],
+    outputs: ["Routing config update: tag = testing (demotion) or status = paused"],
+    actions: [
+      "Demotion Candidate → demote to Testing (must be on low-intent + quality_declining_days ≥ 3)",
+      "Pause Candidate → pause (avg_quality_score < 50)",
+      "IVT Alert (ivt_rate ≥ 20%) → pause immediately — no variant precondition",
+      "IVT Alert (ivt_rising_days ≥ 2) → demote to Testing — no variant precondition"
+    ],
+    stories: ["MTR-004"]
+  }
+};
+
+window.showDetail = function(nodeId) {
+  const data = DETAILS[nodeId];
+  if (!data) return;
+
+  const panel = document.getElementById('detail-panel');
+  const badge = document.getElementById('panel-badge');
+  const title = document.getElementById('panel-title');
+  const body  = document.getElementById('panel-body');
+
+  const color = LAYER_COLORS[data.layer] || '#666';
+  badge.textContent = data.layer;
+  badge.style.background = color;
+  title.textContent = data.title || nodeId;
+
+  let html = '';
+
+  // Description
+  html += `<div class="panel-section">
+    <div class="panel-section-title">What it does</div>
+    <div class="panel-description">${data.description}</div>
+  </div>`;
+
+  // Note
+  if (data.note) {
+    html += `<div class="panel-section">
+      <div class="panel-note">${data.note}</div>
+    </div>`;
+  }
+
+  // Customer
+  html += `<div class="panel-section">
+    <div class="panel-section-title">Customer / Consumer</div>
+    <div class="panel-description">${data.customer}</div>
+  </div>`;
+
+  // Responsibilities
+  if (data.responsibilities?.length) {
+    html += `<div class="panel-section">
+      <div class="panel-section-title">Responsibilities</div>
+      <ul class="panel-list">${data.responsibilities.map(r => `<li>${r}</li>`).join('')}</ul>
+    </div>`;
+  }
+
+  // Inputs / Outputs
+  if (data.inputs?.length || data.outputs?.length) {
+    html += `<div class="panel-section">
+      <div class="panel-section-title">Data Flow</div>
+      <div class="panel-io-grid">
+        <div class="panel-io-box inputs">
+          <h4>Inputs</h4>
+          <ul>${(data.inputs||[]).map(i => `<li>↓ ${i}</li>`).join('')}</ul>
+        </div>
+        <div class="panel-io-box outputs">
+          <h4>Outputs</h4>
+          <ul>${(data.outputs||[]).map(o => `<li>↑ ${o}</li>`).join('')}</ul>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // Status / Logic lists (varied per component type)
+  if (data.statuses?.length) {
+    html += `<div class="panel-section">
+      <div class="panel-section-title">Status Taxonomy</div>
+      <ul class="panel-list">${data.statuses.map(s => `<li>${s}</li>`).join('')}</ul>
+    </div>`;
+  }
+  if (data.criteria?.length) {
+    html += `<div class="panel-section">
+      <div class="panel-section-title">Promotion Criteria (all four required)</div>
+      <ul class="panel-list">${data.criteria.map(c => `<li>${c}</li>`).join('')}</ul>
+    </div>`;
+  }
+  if (data.actions?.length) {
+    html += `<div class="panel-section">
+      <div class="panel-section-title">Decision Actions</div>
+      <ul class="panel-list">${data.actions.map(a => `<li>${a}</li>`).join('')}</ul>
+    </div>`;
+  }
+  if (data.logic?.length) {
+    html += `<div class="panel-section">
+      <div class="panel-section-title">Recommendation Logic</div>
+      <ul class="panel-list">${data.logic.map(l => `<li>${l}</li>`).join('')}</ul>
+    </div>`;
+  }
+  if (data.sections?.length) {
+    html += `<div class="panel-section">
+      <div class="panel-section-title">Report Sections</div>
+      <ul class="panel-list">${data.sections.map(s => `<li>${s}</li>`).join('')}</ul>
+    </div>`;
+  }
+  if (data.signals_pos?.length) {
+    html += `<div class="panel-section">
+      <div class="panel-section-title">Positive Signals</div>
+      <ul class="panel-list">${data.signals_pos.map(s => `<li>${s}</li>`).join('')}</ul>
+    </div>
+    <div class="panel-section">
+      <div class="panel-section-title">Negative Signals</div>
+      <ul class="panel-list">${data.signals_neg.map(s => `<li>${s}</li>`).join('')}</ul>
+    </div>`;
+  }
+
+  // Fields
+  const fieldSource = data.fields || data.events;
+  if (fieldSource?.length) {
+    html += `<div class="panel-section">
+      <div class="panel-section-title">Key Fields</div>
+      <div>${fieldSource.map(f => `<span class="panel-tag">${f}</span>`).join('')}</div>
+    </div>`;
+  }
+
+  // Stories
+  if (data.stories?.length) {
+    html += `<div class="panel-section">
+      <div class="panel-section-title">Jira Stories</div>
+      <div class="stories-list">${data.stories.map(s => `<span class="story-chip">${s}</span>`).join('')}</div>
+    </div>`;
+  }
+
+  body.innerHTML = html;
+  panel.classList.add('open');
+  document.body.classList.add('panel-open');
+}
+
+function closePanel() {
+  document.getElementById('detail-panel').classList.remove('open');
+  document.body.classList.remove('panel-open');
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+
+mermaid.initialize({
+  startOnLoad: true,
+  securityLevel: 'loose',
+  theme: 'base',
+  themeVariables: { fontSize: '13px' },
+  flowchart: { curve: 'basis', padding: 20, nodeSpacing: 50, rankSpacing: 60 }
+});
+</script>
+
+</body>
+</html>
